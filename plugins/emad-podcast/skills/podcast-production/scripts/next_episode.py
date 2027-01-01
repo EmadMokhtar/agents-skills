@@ -4,6 +4,7 @@
 No shell commands, external dependencies, or network access required.
 The local registry is maintained outside the public skills repository.
 """
+
 from __future__ import annotations
 
 import argparse
