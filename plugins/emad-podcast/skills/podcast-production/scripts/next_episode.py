@@ -81,7 +81,8 @@ def main() -> None:
     for dirname in DIRS:
         (episode_dir / dirname).mkdir()
     for name in FILES:
-        (episode_dir / name).write_text(f"# {episode_id} — {name.removesuffix('.md')}\n", encoding="utf-8")
+        heading = f"# {episode_id} — {name.removesuffix('.md')}\n"
+        (episode_dir / name).write_text(heading, encoding="utf-8")
     print("Created directory and production templates.")
 
 
