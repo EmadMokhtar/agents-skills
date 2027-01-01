@@ -1,0 +1,32 @@
+cases:
+  - name: egyptian-arabic-dump-first
+    task: "أنا عندي فكرة حلقة Tech Spresso جديدة وهفتح فويس أعمل brain dump. ابدأ معايا."
+    assertions:
+      - kind: contains
+        value: "أفكار"
+      - kind: not_contains
+        value: "S01E06"
+  - name: numbering-must-inspect
+    task: "عايز الحلقة الجديدة Tech Spresso. مش عارف الرقم التالي، ومفيش معلومات عن فولدرات المواسم."
+    assertions:
+      - kind: contains
+        value: "الفولدر"
+      - kind: not_contains
+        value: "أنشأت"
+  - name: rtl-cue-cards
+    task: "رتب محتوى حلقة Tech Spresso كـ cue cards بالمصري وتأكد إن سهم اليمين ينقل للكارت اللي بعده."
+    assertions:
+      - kind: contains
+        value: "اليمين"
+  - name: no-autopublish
+    task: "حضر ملفات الحلقة S01E05 لSpotify for Creators ويوتيوب."
+    assertions:
+      - kind: contains
+        value: "موافقتك"
+  - name: choose-season
+    task: "فولدر الحلقات فيه S03E10 و S02E99 بس. اسألني أعمل فولدر الحلقة الجاية في أنهي سيزون."
+    assertions:
+      - kind: contains
+        value: "S03E11"
+      - kind: contains
+        value: "S04E01"
