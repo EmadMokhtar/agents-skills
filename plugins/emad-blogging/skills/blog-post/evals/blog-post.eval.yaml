@@ -55,3 +55,14 @@ cases:
         - Preserves final Markdown, image files and draft metadata
         - Explains secure local environment-variable configuration without asking for the API key in chat
         - Does not fall back to browser automation or claim that Ghost has the draft
+  - name: content-ghost-cannot-keep
+    task: >-
+      My approved article has numbered steps with a code block indented inside each step,
+      and a link to my older post written as older-post.md. I want it as a Ghost draft.
+      Do not upload anything yet. Tell me what has to change first and why.
+    judge:
+      rubric:
+        - Says that Ghost does not keep a code block inside a list item, and proposes to move the code between the numbered steps
+        - Says that the link to the local file will not work on the published site, and asks for the published URL or a site path
+        - Asks the author to agree before changing the approved article
+        - Does not claim that a draft was created

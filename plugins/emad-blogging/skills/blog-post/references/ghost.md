@@ -16,6 +16,16 @@ The configured URL and version are safe to keep in `.blogging/config.toml`; expo
 
 From the agreed project root, use the final Markdown article with a first-line `# Title`, H2+ sections, supported Markdown (including tables, fenced code and relative images), no frontmatter, raw HTML or Obsidian-only links. The client renders the title as the Ghost title, not a second body heading. When the first body paragraph is a standalone copy of the feature image, the client removes that duplicate from the Ghost body without changing the file.
 
+Ghost's importer moves, joins or drops some nested content, so the client refuses it before any upload and names the line:
+
+- A list item can hold one paragraph and nested lists. Move code blocks, images, tables, quotes and second paragraphs out of the list. Do not indent them. A numbered list continues after them when the next item has the next number (`2.`).
+- A quote can hold only paragraphs.
+- An image needs its own place in the text, not inside a list, quote, heading or link. Inside a table, an image can have a link.
+
+Links must work on the published site: use a full URL, a site path such as `/older-post/`, or `#section`. The client refuses links to local files such as `older-post.md`. Ask the author for the published URL of that post.
+
+Get the author's agreement before you change the layout of an approved article for these limits.
+
 Place separate approved metadata in `.blogging/drafts/<slug>/metadata.json`, for example:
 
 ```json
@@ -30,7 +40,7 @@ Place separate approved metadata in `.blogging/drafts/<slug>/metadata.json`, for
 }
 ```
 
-The slug defaults to the filename stem; it must use lowercase ASCII kebab-case. All fields are optional except alt text when providing a feature image (optional `feature_image_caption` is also supported). Image paths are relative to the Markdown file, not the JSON file. Use existing HTTPS image URLs or files inside the authorized project, with meaningful alt text. Local PNG, JPEG, WebP, GIF and AVIF are supported. Export native Page attachments to confirmed local files first. The client rejects unknown metadata fields, paths outside the project, missing assets, and raw HTML; it does not modify the Markdown or upload local files referenced only in code blocks.
+The slug defaults to the filename stem; it must use lowercase ASCII kebab-case. All fields are optional except alt text when providing a feature image (optional `feature_image_caption` is also supported). Image paths are relative to the Markdown file, not the JSON file. Use existing HTTPS image URLs or files inside the authorized project, with meaningful alt text. Local PNG, JPEG, WebP and GIF are supported. Ghost does not accept AVIF uploads, so convert those files first. Export native Page attachments to confirmed local files first. The client rejects unknown metadata fields, paths outside the project, missing assets, and raw HTML; it does not modify the Markdown or upload local files referenced only in code blocks.
 
 The returned HTML will be imported by Ghost into its native Lexical editor. This conversion can be lossy for some formats. Verify the resulting text, headings, code blocks, links, images, tags and metadata; inspect the actual editor or preview for layout, including code, tables and figures, before approval. Do not equate API verification with a visual preview.
 
@@ -55,7 +65,7 @@ uv run --script "$GHOST_CLI" inspect --post-id "$POST_ID"
 
 Repeated attempts may upload additional images; the client does not delete remote assets or posts automatically. If the post exists, get the author's agreement to attach its ID to the current article. Never modify unrelated or non-draft content.
 
-To edit a known draft, use the same draft command plus `--post-id "$POST_ID" --expected-updated-at "$REVISION"`, where the revision is the exact timestamp returned by a fresh inspection and agreed with the author. Ghost rejects stale revisions; tags supplied replace the draft's tags, not merge. If the desired slug differs, check for conflicts and approve that change. Record the returned ID and new revision in draft state after successful creation or update. Verify the actual preview with the author, and renew approval if content changes.
+To edit a known draft, use the same draft command plus `--post-id "$POST_ID" --expected-updated-at "$REVISION"`, where the revision is the exact timestamp returned by a fresh inspection and agreed with the author. Write the real values into the command: shell variables can be lost between commands, and the client refuses empty values. Ghost rejects stale revisions. The metadata file replaces the draft's metadata, including tags: an update clears each supported field that the file does not have, also when the author set it by hand in Ghost. Inspect the draft first, and copy the values to keep into the metadata file. The dry-run of an update shows the cleared fields as `null`, and no tags as `[]`. If the desired slug differs, check for conflicts and approve that change. Record the returned ID and new revision in draft state after successful creation or update. Verify the actual preview with the author, and renew approval if content changes.
 
 ## Publish or schedule
 

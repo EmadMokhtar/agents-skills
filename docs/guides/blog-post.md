@@ -107,10 +107,20 @@ Ghost draft after authorization. It reads the saved content back. Open the
 returned editor URL and review the draft. Ghost's HTML-to-editor conversion
 can be lossy, so the visual preview matters even if the API checks pass.
 
+Ghost cannot keep a code block, image or second paragraph inside a list item,
+or a list inside a quote. The client refuses such an article before it uploads
+anything, and names the line. Put the code block between the numbered steps
+instead of inside them. Links to local files, such as `older-post.md`, are
+refused too: use the published URL or a site path such as `/older-post/`.
+
 You can leave the article as a draft, or explicitly approve publishing now
 or scheduling at a specific date, time and timezone. Updates require the
 known post ID and current revision, so an accidental retry cannot simply
 overwrite a different or more recent draft. No newsletter is sent.
+
+An update makes the draft's metadata match `metadata.json`. It clears an
+excerpt, cover, tag list or SEO field that the file does not have, even if you
+set it by hand in Ghost. The dry-run shows these fields as `null`.
 
 To use the client directly, see the
 [command reference](https://github.com/EmadMokhtar/agents-skills/blob/main/plugins/emad-blogging/skills/blog-post/references/ghost.md).

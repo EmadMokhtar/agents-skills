@@ -38,6 +38,7 @@ class MockGhost:
         self.calls = []
         self.post = None
         self.lossy = False
+        self.site_url = f"{BASE}/"
 
     def open(self, request, timeout):
         parsed = urlsplit(request.full_url)
@@ -48,6 +49,9 @@ class MockGhost:
         assert parsed.hostname == "blog.example.test"
         assert request.get_header("Authorization").startswith("Ghost ")
         assert request.get_header("Accept-version") == "v6.0"
+        if path == "site/":
+            assert method == "GET"
+            return self.response({"site": {"title": "Blog", "url": self.site_url}})
         if method == "GET":
             missing = self.post is None or (
                 path.startswith("posts/slug/") and path != f"posts/slug/{self.post['slug']}/"
@@ -73,6 +77,13 @@ class MockGhost:
             self.post = self.post | payload | {"updated_at": LATER}
         if self.lossy and "html" in payload:
             self.post["html"] = self.post["html"].replace("<h2>Learnings</h2>", "<p>Learnings</p>")
+        if "html" in payload:
+            # Ghost stores links to its own site as full URLs, with a slash after a bare domain.
+            site = self.site_url.rstrip("/")
+            html = self.post["html"].replace('href="/', f'href="{site}/')
+            if not urlsplit(site).path:
+                html = html.replace(f'href="{site}"', f'href="{site}/"')
+            self.post["html"] = html
         self.post["url"] = f"{BASE}/{self.post['slug']}/"
         return self.response({"posts": [self.post]})
 
@@ -264,3 +275,210 @@ def test_admin_auth_token_and_url():
         ghost.Ghost("http://blog.example.test", KEY, "v6.0")
     with pytest.raises(ghost.GhostError, match="Invalid GHOST_ADMIN_API_KEY"):
         ghost.Ghost(BASE, "not-a-key", "v6.0")
+
+
+def build(root, body, **meta):
+    post = root / "post.md"
+    post.write_text(f"# Title\n\n{body}\n", encoding="utf-8")
+    metadata = root / "post.json"
+    metadata.write_text(json.dumps({"slug": "post"} | meta), encoding="utf-8")
+    return ghost.Article(root, post, metadata)
+
+
+def connect(server):
+    return ghost.Ghost(BASE, KEY, "v6.0", opener=server)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(
+            "1. Run this:\n\n   ```bash\n   npm i\n   ```\n\n2. Then that.", id="code-in-list"
+        ),
+        pytest.param("- one\n\n  second paragraph\n\n- two", id="two-paragraphs-in-list"),
+        pytest.param("- one\n\n  > quoted\n\n- two", id="quote-in-list"),
+        pytest.param(f"- one ![Alt]({FIGURE})\n- two", id="image-in-list"),
+        pytest.param("> - a\n> - b", id="list-in-quote"),
+        pytest.param("> text\n>\n> ```\n> code\n> ```", id="code-in-quote"),
+        pytest.param(f"> ![Alt]({FIGURE})", id="image-in-quote"),
+        pytest.param(f"[![Alt]({FIGURE})](https://example.com)", id="linked-image"),
+        pytest.param(f"## ![Alt]({FIGURE})", id="image-in-heading"),
+    ],
+)
+def test_rejects_nesting_that_ghost_reorders_or_drops(tmp_path, body):
+    with pytest.raises(ghost.GhostError, match=r"^Line [3-9]: "):
+        build(tmp_path, body)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(
+            "1. Run this:\n\n```bash\nnpm i\n```\n\n2. Then that.", id="code-between-steps"
+        ),
+        pytest.param("- one\n  - nested\n\n  1. other\n- two", id="nested-lists"),
+        pytest.param("- one\n\n- two", id="list-with-blank-lines"),
+        pytest.param("> first\n>\n> second [link](https://example.com)", id="paragraphs-in-quote"),
+        pytest.param(f"Before ![Alt]({FIGURE}) after.", id="image-in-paragraph"),
+        pytest.param(
+            f"| a |\n| --- |\n| [![Alt]({FIGURE})](https://example.com) |",
+            id="linked-image-in-table",
+        ),
+    ],
+)
+def test_accepts_nesting_that_ghost_keeps(tmp_path, body):
+    assert ghost.save_draft(connect(MockGhost()), build(tmp_path, body))["status"] == "draft"
+
+
+def test_update_clears_metadata_that_was_removed(tmp_path):
+    server = MockGhost()
+    client = connect(server)
+    full = {
+        "tags": ["AI"],
+        "custom_excerpt": "Old excerpt",
+        "meta_title": "Old title",
+        "meta_description": "Old description",
+        "feature_image": COVER,
+        "feature_image_alt": "Old alt",
+        "feature_image_caption": "Old caption",
+    }
+    ghost.save_draft(client, build(tmp_path, "Text.", **full))
+    assert server.post["custom_excerpt"] == "Old excerpt"
+    ghost.save_draft(client, build(tmp_path, "Text."), POST_ID, REVISION)
+    assert {key: server.post[key] for key in full} == {
+        "tags": [],
+        "custom_excerpt": None,
+        "meta_title": None,
+        "meta_description": None,
+        "feature_image": None,
+        "feature_image_alt": None,
+        "feature_image_caption": None,
+    }
+
+
+def test_update_fails_when_ghost_keeps_removed_metadata(tmp_path):
+    class KeepsExcerpt(MockGhost):
+        def open(self, request, timeout):
+            response = super().open(request, timeout)
+            if request.method == "PUT":
+                self.post["custom_excerpt"] = "Old excerpt"
+            return response
+
+    client = connect(KeepsExcerpt())
+    ghost.save_draft(client, build(tmp_path, "Text.", custom_excerpt="Old excerpt"))
+    with pytest.raises(ghost.GhostError, match="custom_excerpt"):
+        ghost.save_draft(client, build(tmp_path, "Text."), POST_ID, REVISION)
+
+
+def draft_args(article, *extra):
+    metadata = article.post.with_suffix(".json")
+    paths = ["--root", str(article.root), "--post", str(article.post), "--metadata", str(metadata)]
+    return ["draft", *paths, *extra]
+
+
+def test_dry_run_shows_what_an_update_clears(tmp_path, capsys):
+    article = build(tmp_path, "Text.", tags=["AI"])
+    update = ["--post-id", POST_ID, "--expected-updated-at", REVISION, "--dry-run"]
+    assert ghost.main(draft_args(article, *update)) == 0
+    post = json.loads(capsys.readouterr().out)["post"]
+    assert post["custom_excerpt"] is None and post["feature_image"] is None
+    assert post["tags"] == [{"name": "AI"}]
+    assert ghost.main(draft_args(article, "--dry-run")) == 0
+    assert "custom_excerpt" not in json.loads(capsys.readouterr().out)["post"]
+
+
+@pytest.mark.parametrize(("post_id", "revision"), [("", ""), ("", REVISION), (POST_ID, "")])
+def test_update_with_an_empty_id_or_revision_changes_nothing(
+    tmp_path, monkeypatch, post_id, revision
+):
+    server = MockGhost()
+    monkeypatch.setattr(ghost.Ghost, "from_env", lambda: connect(server))
+    article = build(tmp_path, "Text.")
+    update = ["--post-id", post_id, "--expected-updated-at", revision]
+    assert ghost.main(draft_args(article, *update)) == 2
+    with pytest.raises(ghost.GhostError):
+        ghost.save_draft(connect(server), article, post_id, revision)
+    assert server.mutations == []
+
+
+def test_inspect_reports_an_empty_post_id(monkeypatch, capsys):
+    monkeypatch.setattr(ghost.Ghost, "from_env", lambda: connect(MockGhost()))
+    assert ghost.main(["inspect", "--post-id", ""]) == 2
+    assert "post ID" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("site_url", [f"{BASE}/", "https://www.example.test/", f"{BASE}/blog/"])
+def test_links_to_the_same_site_pass_verification(tmp_path, site_url):
+    server = MockGhost()
+    server.site_url = site_url
+    body = f"[Older post](/older-post/), [home]({site_url.rstrip('/')}) and [below](#part)."
+    assert ghost.save_draft(connect(server), build(tmp_path, body))["status"] == "draft"
+
+
+def test_changed_link_fails_verification(tmp_path):
+    class ChangesLink(MockGhost):
+        def open(self, request, timeout):
+            response = super().open(request, timeout)
+            if request.method == "POST":
+                self.post["html"] = self.post["html"].replace("/older-post/", "/other/")
+            return response
+
+    with pytest.raises(ghost.GhostError, match="links"):
+        ghost.save_draft(connect(ChangesLink()), build(tmp_path, "[Older post](/older-post/)"))
+
+
+@pytest.mark.parametrize("target", ["other-post.md", "../notes/a.pdf", "assets/data.csv#top", ""])
+def test_rejects_links_to_local_files(tmp_path, target):
+    with pytest.raises(ghost.GhostError, match="published URL"):
+        build(tmp_path, f"See [this]({target}).")
+
+
+def test_rejects_local_avif_images(tmp_path):
+    (tmp_path / "cover.avif").write_bytes(b"avif")
+    with pytest.raises(ghost.GhostError, match="Unsupported image format"):
+        build(tmp_path, "![Alt](cover.avif)")
+
+
+@pytest.mark.parametrize(
+    ("name", "content_type"), [("a.webp", b"image/webp"), ("a.JPG", b"image/jpeg")]
+)
+def test_image_type_does_not_depend_on_the_computer(tmp_path, monkeypatch, name, content_type):
+    # Python before 3.13 does not know WebP when the system has no list of file types.
+    monkeypatch.setattr("mimetypes.guess_type", lambda *args, **kwargs: (None, None))
+    (tmp_path / name).write_bytes(b"image")
+    server = MockGhost()
+    connect(server).upload(tmp_path / name)
+    assert b"Content-Type: " + content_type + b"\r\n" in server.mutations[0][3]
+
+
+class Refuses:
+    """Answer every request with one HTTP error."""
+
+    def __init__(self, code, headers, body):
+        self.answer = code, headers, body
+
+    def open(self, request, timeout):
+        code, headers, body = self.answer
+        raise HTTPError(request.full_url, code, "Refused", headers, io.BytesIO(body))
+
+
+def test_error_includes_the_reason_from_ghost():
+    context = "Value in [posts.custom_excerpt] exceeds maximum length of 300 characters."
+    body = json.dumps({"errors": [{"message": "Validation error.", "context": context}]}).encode()
+    with pytest.raises(ghost.GhostError) as caught:
+        connect(Refuses(422, {}, body)).get(POST_ID)
+    assert "HTTP 422" in str(caught.value)
+    assert f"Validation error. {context}" in str(caught.value)
+
+
+def test_redirect_error_names_the_new_address():
+    target = "https://blog.ghost.example.test/ghost/api/admin/"
+    with pytest.raises(ghost.GhostError, match="GHOST_ADMIN_URL") as caught:
+        connect(Refuses(301, {"Location": target}, b"")).get(POST_ID)
+    assert target in str(caught.value)
+
+
+@pytest.mark.parametrize("body", [b"", b"<html>Bad gateway</html>", b'{"errors": [null]}', b"[]"])
+def test_error_without_a_readable_reason_still_reports_the_status(body):
+    with pytest.raises(ghost.GhostError, match="HTTP 502"):
+        connect(Refuses(502, {}, body)).get(POST_ID)

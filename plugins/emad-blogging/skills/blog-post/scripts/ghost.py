@@ -11,7 +11,6 @@ import base64
 import hashlib
 import hmac
 import json
-import mimetypes
 import os
 import re
 import sys
@@ -19,16 +18,25 @@ import time
 import uuid
 from datetime import UTC, datetime
 from html.parser import HTMLParser
+from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from markdown_it import MarkdownIt
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ID = re.compile(r"[a-zA-Z0-9_-]+")
-IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"}
+# Ghost checks the extension and the content type. Python's own list depends on its version and
+# on the computer, so the types are fixed here.
+IMAGE_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+}
 META_FIELDS = {
     "slug",
     "tags",
@@ -39,6 +47,9 @@ META_FIELDS = {
     "feature_image_alt",
     "feature_image_caption",
 }
+# Ghost keeps the saved value of a field that an update leaves out, so an update sends these.
+CLEARED_FIELDS = {field: None for field in META_FIELDS - {"slug", "tags"}} | {"tags": []}
+LIST_BLOCKS = {"paragraph_open", "bullet_list_open", "ordered_list_open"}
 
 
 class GhostError(Exception):
@@ -95,15 +106,70 @@ def image_source(src: str, post: Path, root: Path) -> Path | str:
     if relative.is_absolute():
         raise GhostError("Use a project-relative image path.")
     path = inside(root, post.parent / relative)
-    if path.suffix.lower() not in IMAGE_EXTENSIONS:
+    if path.suffix.lower() not in IMAGE_TYPES:
         raise GhostError(f"Unsupported image format: {path.name}")
     return path
+
+
+def check_link(href: str) -> None:
+    """Refuse a link to a local file: it does not exist on the published site."""
+    if not href.startswith(("/", "#")) and not urlsplit(href).scheme:
+        raise GhostError(
+            f"Link target '{href}' is not a web address. Use the published URL, "
+            "a site path that starts with '/', or '#section'."
+        )
 
 
 def walk(tokens):
     for token in tokens:
         yield token
         yield from walk(token.children or [])
+
+
+def check_nesting(tokens) -> None:
+    """Refuse nesting that Ghost's HTML importer reorders, joins or drops.
+
+    A list item keeps one paragraph and nested lists. A quote keeps paragraphs. Ghost turns
+    every image into a block of its own, so it cannot stay inside a list, quote, heading or link.
+    Ghost keeps a table as HTML, so a linked image is safe there.
+    """
+    parents = []  # [token type, number of blocks seen inside it]
+    for token in tokens:
+        if token.nesting < 0:
+            parents.pop()
+            continue
+        # The body starts on the second line of the file.
+        line = f"Line {token.map[0] + 2}: " if token.map else ""
+        if parents:
+            parent, blocks_before = parents[-1]
+            parents[-1][1] += 1
+            second_paragraph = token.type == "paragraph_open" and blocks_before > 0
+            if parent == "list_item_open" and (token.type not in LIST_BLOCKS or second_paragraph):
+                raise GhostError(
+                    f"{line}Ghost keeps only one paragraph and nested lists in a list item. "
+                    "Move other content out of the list. A numbered list can continue after it."
+                )
+            if parent == "blockquote_open" and token.type != "paragraph_open":
+                raise GhostError(f"{line}Ghost keeps only paragraphs in a quote.")
+        if token.type == "inline":
+            around = {parent for parent, _ in parents}
+            linked = False
+            for child in token.children or []:
+                if child.type in {"link_open", "link_close"}:
+                    linked = child.type == "link_open"
+                if child.type != "image":
+                    continue
+                if around & {"list_item_open", "blockquote_open", "heading_open"}:
+                    raise GhostError(
+                        f"{line}Ghost moves or drops an image in a list, quote or heading. "
+                        "Put it in its own paragraph."
+                    )
+                if linked and "table_open" not in around:
+                    raise GhostError(
+                        f"{line}Ghost drops an image inside a link. Put the link in the text."
+                    )
+        if token.nesting > 0:
+            parents.append([token.type, 0])
 
 
 class Article:
@@ -168,11 +234,14 @@ class Article:
                 raise GhostError("Use H2 or lower for article sections; Ghost renders the title.")
             if token.type in {"text", "inline"} and ("![[" in token.content):
                 raise GhostError("Convert Obsidian image links to standard Markdown first.")
+            if token.type == "link_open":
+                check_link(token.attrGet("href"))
             if token.type == "image":
                 nonempty(token.content, "image alt text")
                 self.images.append(
                     (token, image_source(token.attrGet("src"), self.post, self.root))
                 )
+        check_nesting(self.tokens)
         if not self.tokens:
             raise GhostError("The article body is empty after removing the leading cover.")
         self.assets = list(
@@ -183,14 +252,18 @@ class Article:
             )
         )
 
-    def payload(self, uploads: dict[Path, str]) -> dict:
-        """Render with Ghost image URLs; do not change the source Markdown."""
+    def payload(self, uploads: dict[Path, str], *, update: bool = False) -> dict:
+        """Render with Ghost image URLs; do not change the source Markdown.
+
+        An update also clears each metadata field that the metadata file does not have.
+        """
         for token, asset in self.images:
             token.attrSet("src", uploads[asset] if isinstance(asset, Path) else asset)
         result = {
             "title": self.title,
             "slug": self.slug,
             "status": "draft",
+            **(CLEARED_FIELDS if update else {}),
             **self.meta,
             "html": self.markdown.renderer.render(self.tokens, self.markdown.options, {}),
         }
@@ -202,7 +275,7 @@ class Article:
             result["tags"] = [{"name": tag} for tag in result["tags"]]
         return result
 
-    def preview(self) -> dict:
+    def preview(self, *, update: bool = False) -> dict:
         placeholders = {
             path: f"https://dry-run.invalid/image-{i}{path.suffix}"
             for i, path in enumerate(self.assets, 1)
@@ -210,7 +283,7 @@ class Article:
         return {
             "dry_run": True,
             "uploads": [str(path.relative_to(self.root)) for path in self.assets],
-            "post": self.payload(placeholders),
+            "post": self.payload(placeholders, update=update),
         }
 
 
@@ -236,6 +309,21 @@ def token_for(key: str) -> str:
     message = f"{header}.{payload}"
     signature = b64(hmac.new(signing_key, message.encode(), hashlib.sha256).digest())
     return f"{message}.{signature}"
+
+
+def refusal(exc: HTTPError) -> str:
+    """Return the reason that Ghost gives for refusing a request, or an empty string."""
+    if 300 <= exc.code < 400:
+        return (
+            f" The site redirects to {exc.headers.get('Location')}. "
+            "Set GHOST_ADMIN_URL to the final admin address."
+        )
+    try:
+        errors = json.loads(exc.read())["errors"]
+        parts = [error.get(key) for error in errors for key in ("message", "context")]
+    except (AttributeError, HTTPException, KeyError, OSError, TypeError, ValueError):
+        return ""
+    return "".join(f" {part.rstrip('.')}." for part in parts if isinstance(part, str))
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -289,7 +377,8 @@ class Ghost:
             if missing_ok and exc.code == 404:
                 return None
             raise GhostError(
-                f"Ghost {method} failed (HTTP {exc.code}). Read the post or slug before retrying."
+                f"Ghost {method} failed (HTTP {exc.code}).{refusal(exc)} "
+                "Read the post or slug before retrying."
             ) from None
         except (URLError, TimeoutError, OSError, ValueError):
             raise GhostError(
@@ -329,10 +418,16 @@ class Ghost:
         )
         return None if response is None else self.single(response, "posts")
 
+    def public_url(self) -> str:
+        """Return the address of the public site, which can differ from the admin address."""
+        site = self.request("GET", "site/").get("site")
+        url = nonempty(site.get("url") if isinstance(site, dict) else None, "Ghost site URL")
+        return url.rstrip("/")
+
     def upload(self, path: Path) -> str:
         boundary = uuid.uuid4().hex
         filename = re.sub(r"[^a-zA-Z0-9._-]", "-", path.name)
-        mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        mime = IMAGE_TYPES[path.suffix.lower()]
         begin = f"--{boundary}\r\n"
         disposition = f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'
         data = (
@@ -416,7 +511,22 @@ class Content(HTMLParser):
         return " ".join("".join(self.text).split())
 
 
-def verify_draft(actual, expected):
+def full_link(href, site):
+    """Write a link the way Ghost returns it: a full URL for each link to the same site."""
+    if not href or href.startswith("//"):
+        return href
+    home = urlsplit(site)
+    if href.startswith("/"):
+        folder = home.path
+        inside_folder = folder and (href == folder or href.startswith(folder + "/"))
+        href = site + (href.removeprefix(folder) if inside_folder else href)
+    parts = urlsplit(href)
+    if parts.netloc != home.netloc:
+        return href
+    return urlunsplit(parts._replace(scheme=home.scheme, path=parts.path or "/"))
+
+
+def verify_draft(actual, expected, site):
     fields = (
         "title",
         "slug",
@@ -447,7 +557,7 @@ def verify_draft(actual, expected):
             mismatches.append("inline images or alt text")
         if wanted.headings != got.headings:
             mismatches.append("headings")
-        if wanted.links != got.links:
+        if [full_link(x, site) for x in wanted.links] != [full_link(x, site) for x in got.links]:
             mismatches.append("links")
         if wanted.code != got.code:
             mismatches.append("code blocks")
@@ -466,10 +576,20 @@ def require_revision(post, expected):
         raise GhostError("Ghost draft revision changed. Reread and review before updating.")
 
 
+def is_update(post_id, revision):
+    """Tell an update from a new draft. Refuse empty values, so an update never creates a post."""
+    if post_id is None and revision is None:
+        return False
+    if not post_id or not revision:
+        raise GhostError("Updating a draft requires both a post ID and its expected revision.")
+    validate_id(post_id)
+    return True
+
+
 def save_draft(client, article, post_id=None, revision=None):
-    if bool(post_id) != bool(revision):
-        raise GhostError("Updating an existing draft requires both post ID and expected revision.")
-    if post_id:
+    update = is_update(post_id, revision)
+    site = client.public_url()
+    if update:
         current = client.get(post_id)
         require_revision(current, revision)
         # Never edit a different draft that happens to occupy the desired slug.
@@ -480,8 +600,8 @@ def save_draft(client, article, post_id=None, revision=None):
         raise GhostError("Slug already exists; inspect it and explicitly select its ID to update.")
 
     uploads = {path: client.upload(path) for path in article.assets}
-    payload = article.payload(uploads)
-    if post_id:
+    payload = article.payload(uploads, update=update)
+    if update:
         payload["updated_at"] = revision
         response = client.json_request(
             "PUT", f"posts/{validate_id(post_id)}/?source=html&save_revision=true", payload
@@ -493,7 +613,7 @@ def save_draft(client, article, post_id=None, revision=None):
         response = client.json_request("POST", "posts/?source=html", payload)
     saved = client.single(response, "posts")
     saved_id = validate_id(nonempty(saved.get("id"), "saved ID"))
-    if post_id and saved_id != post_id:
+    if update and saved_id != post_id:
         raise GhostError(
             "Ghost returned a different ID. Inspect the remote draft before continuing."
         )
@@ -501,7 +621,7 @@ def save_draft(client, article, post_id=None, revision=None):
     if actual.get("id") != saved_id:
         raise GhostError("Ghost returned the wrong draft. Inspect it before continuing.")
     try:
-        verify_draft(actual, payload)
+        verify_draft(actual, payload, site)
     except GhostError as exc:
         raise GhostError(f"Post {saved_id}: {exc}") from None
     return client.summary(actual)
@@ -572,12 +692,9 @@ def parser():
 def run(args):
     if args.command == "draft":
         article = Article(args.root, args.post, args.metadata)
-        if bool(args.post_id) != bool(args.expected_updated_at):
-            raise GhostError("Updating requires both --post-id and --expected-updated-at.")
-        if args.post_id:
-            validate_id(args.post_id)
+        update = is_update(args.post_id, args.expected_updated_at)
         if args.dry_run:
-            return article.preview() | {
+            return article.preview(update=update) | {
                 "post_id": args.post_id,
                 "expected_updated_at": args.expected_updated_at,
             }
@@ -585,7 +702,10 @@ def run(args):
 
     if args.command == "inspect":
         client = Ghost.from_env()
-        post = client.get(args.post_id) if args.post_id else client.by_slug(args.slug)
+        if args.post_id is not None:
+            post = client.get(args.post_id)
+        else:
+            post = client.by_slug(args.slug)
         if post is None:
             raise GhostError("No post found for the supplied slug.")
         return client.summary(post) | {
