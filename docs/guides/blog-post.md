@@ -86,6 +86,10 @@ later by asking:
 
 > Continue my post about code reviews from the last checkpoint.
 
+If the live document and the checkpoint both changed since the last session, the
+agent shows you the differences and the combined text it proposes. It changes
+neither copy until you approve that text.
+
 ## Connect Ghost (optional)
 
 1. In Ghost Admin, open Settings → Integrations and create a custom

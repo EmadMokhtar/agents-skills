@@ -53,4 +53,11 @@ Use one `.blogging/drafts/<slug>/` directory for each post, once a provisional u
 
 Record state and checkpoints after agreed milestones, not after each keystroke. A provisional slug can change before publication; keep the state associated with the same document, and rename/move only with agreement. After creation of a Ghost draft, retain its explicit ID and latest revision; changing its slug requires a deliberate edit, not a new post.
 
-When resuming: find the requested post (ask if there is more than one candidate), inspect the latest document and checkpoint, summarize the current stage and next step, reconcile divergences with the author, and reread Ghost status/revision before remote operations. An old publishing approval is not valid for a newer draft revision.
+When resuming: find the requested post (ask if there is more than one candidate), inspect the latest document and checkpoint, summarize the current stage and next step, resolve differences between copies with the author, and reread Ghost status/revision before remote operations. An old publishing approval is not valid for a newer draft revision.
+
+When two copies differ (for example the live document and `draft.md`):
+
+1. Compare them, and change neither.
+2. Show each difference with the text from both copies. Say which ones only add text and which ones change the same sentence.
+3. Propose the combined text, and ask the author to approve or correct it.
+4. Write the combined text only after they answer. A backup of the old file does not replace this approval, and neither does a general request to keep both sets of changes.
