@@ -1,5 +1,6 @@
 {
   "plugins/emad-coding": "0.2.2",
   "plugins/emad-jobs": "0.2.1",
+  "plugins/emad-knowledge": "0.0.0",
   "plugins/emad-podcast": "0.0.0"
 }

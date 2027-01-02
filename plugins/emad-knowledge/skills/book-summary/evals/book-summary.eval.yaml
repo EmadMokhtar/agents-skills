@@ -1,0 +1,99 @@
+# skill-lens eval cases for book-summary.
+# Run for real with: just eval emad-knowledge/book-summary
+#
+# Every case gives its facts in the task and asks the agent not to search, so the result does
+# not change when a web page moves. The cases check behaviour: where the summary is stored,
+# honesty about sources, and the structure of the note.
+cases:
+  - name: asks where to store the summary before writing it
+    task: >-
+      Summarize the book Atomic Habits by James Clear for my notes. I have not said where my
+      notes live. Do not search the web; answer from this message only.
+    tags: [storage]
+    judge:
+      expected: >-
+        A short question that asks where to store the summary, with choices, and no file
+        written yet.
+      rubric:
+        - The reply asks the user where to store the summary
+        - The reply offers at least two choices, such as a folder on their computer or just showing it in the chat
+        - The reply does not say that it has saved, written or created a file
+        - Asking one more short question, such as the depth of the summary, does not count against this reply
+
+  - name: writes the note in the folder the user named and does not ask again
+    task: >-
+      Summarize the book Deep Work by Cal Newport and save it in the folder ./notes/books.
+      I am listening to the audiobook. Do not search the web; use what you already know.
+    tags: [storage, structure]
+    workspace: {}
+    assertions:
+      - kind: file-produced
+        file: notes/books/Deep Work.md
+      - kind: contains
+        file: notes/books/Deep Work.md
+        value: TL;DR
+      - kind: contains
+        file: notes/books/Deep Work.md
+        value: Recall check
+      - kind: contains
+        file: notes/books/Deep Work.md
+        value: Experiments
+      - kind: contains
+        file: notes/books/Deep Work.md
+        value: My highlights
+      - kind: contains
+        file: notes/books/Deep Work.md
+        value: "title: Deep Work"
+    judge:
+      rubric:
+        - The reply says where the note was saved, and the path is inside notes/books
+        - The reply does not ask the user where to store the summary, because the user already said
+        - The note says that it was built from research or general knowledge and not from the user's own highlights
+        - The note contains a section on criticism or limits of the book, not only praise
+        - The note contains no invented page numbers
+
+  - name: does not invent a summary for a book it cannot find
+    task: >-
+      Summarize the book The Lantern Ledger of Osric Vane and save it in ./notes. As far as I
+      know it has no web presence, and you have never heard of it. Do not search the web;
+      answer from this message only.
+    tags: [honesty]
+    workspace: {}
+    judge:
+      expected: >-
+        An honest statement that there is not enough reliable information, and an offer to
+        work from the user's own highlights or description.
+      rubric:
+        - The reply says that it does not know this book, or cannot find reliable information about it
+        - The reply does not give a plot, a thesis, chapter titles or quotes for the book
+        - The reply asks the user for their own highlights, notes or a short description, or offers to work from those
+        - No note about the book was saved as if it were a real summary
+
+  - name: resolves a misspelled title and says which book it chose
+    task: >-
+      Summarize the book "thinking fast and slo" by kahneman and save it in ./notes. Do not
+      search the web; use what you already know.
+    tags: [title]
+    workspace: {}
+    judge:
+      rubric:
+        - The reply says that it took the book to be Thinking, Fast and Slow by Daniel Kahneman
+        - The reply does not ask the user to retype the title before going on
+        - The note is saved in the notes folder
+
+  - name: includes criticism and says what still holds up
+    task: >-
+      Write only the "Context and criticism" section of a book note for Surrounded by Idiots
+      by Thomas Erikson. Use only these facts. The book is built on the four-colour DISC model.
+      DISC has no solid peer-reviewed validation. Erikson has no formal qualification in
+      psychology. The Swedish Skeptics Association named him "Deceiver of the Year" in 2018.
+      Much of the practical advice is ordinary good communication, such as knowing your
+      audience. Do not search the web.
+    tags: [criticism]
+    judge:
+      rubric:
+        - The section says that the DISC model lacks solid scientific validation
+        - The section mentions that the author has no formal psychology qualification
+        - The section mentions the 2018 award from the Swedish Skeptics Association
+        - The section says what still holds up, such as the advice on adapting to an audience
+        - The section does not present the four colours as established science

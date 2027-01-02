@@ -29,6 +29,18 @@
       "category": "Jobs"
     },
     {
+      "name": "emad-knowledge",
+      "source": {
+        "source": "local",
+        "path": "./plugins/emad-knowledge"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Knowledge"
+    },
+    {
       "name": "emad-podcast",
       "source": {
         "source": "local",
