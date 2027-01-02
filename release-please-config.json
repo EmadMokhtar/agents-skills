@@ -36,6 +36,21 @@
           "jsonpath": "$.version"
         }
       ]
+    },
+    "plugins/emad-podcast": {
+      "component": "emad-podcast",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": ".claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        }
+      ]
     }
   }
 }
