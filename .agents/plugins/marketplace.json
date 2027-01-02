@@ -5,6 +5,18 @@
   },
   "plugins": [
     {
+      "name": "emad-blogging",
+      "source": {
+        "source": "local",
+        "path": "./plugins/emad-blogging"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Blogging"
+    },
+    {
       "name": "emad-coding",
       "source": {
         "source": "local",

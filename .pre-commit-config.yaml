@@ -6,7 +6,9 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-json
+      # mkdocs.yml has a Python tag for mermaid. --unsafe checks only the syntax, so it loads no tag.
       - id: check-yaml
+        args: [--unsafe]
       - id: end-of-file-fixer
       - id: trailing-whitespace
 

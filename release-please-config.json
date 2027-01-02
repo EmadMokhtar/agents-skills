@@ -7,6 +7,21 @@
   "include-component-in-tag": true,
   "include-v-in-tag": true,
   "packages": {
+    "plugins/emad-blogging": {
+      "component": "emad-blogging",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": ".claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    },
     "plugins/emad-coding": {
       "component": "emad-coding",
       "extra-files": [
