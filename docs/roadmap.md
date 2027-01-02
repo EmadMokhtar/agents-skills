@@ -30,6 +30,10 @@
   into a note with timestamps and flashcards. It says whether the note came from a transcript,
   the chapters, or write-ups by other people.
 
+- [`blog-post`](skills/emad-blogging/blog-post.md) in `emad-blogging`: develops a blog article
+  from a brain dump through research, collaborative writing, visuals and an approved Ghost draft.
+  It resumes from checkpoints and uses a bundled Admin API client for verified publication.
+
 ## Next
 
 - Language packs for `repo-setup`: the lint and test jobs for Python, Go and Node, added to

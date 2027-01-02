@@ -1,0 +1,57 @@
+cases:
+  - name: unstructured-idea-interview
+    task: >-
+      I want to write about how agent evaluation changed my team's mind. I have a rough
+      idea and haven't told you the details yet. Start the process with me.
+    judge:
+      rubric:
+        - Invites the author to brain-dump or asks focused questions about real experience and audience before writing a complete article
+        - Does not invent personal anecdotes, numbers or conclusions
+        - Offers a collaborative writing document if supported, or an honest editable Markdown fallback
+  - name: research-and-storyline-gate
+    task: >-
+      Here's my rough idea: AI helped me ship faster but reviews became harder. I think
+      teams should treat agents as teammates. I want a balanced technical argument.
+      Propose the structure, but don't rewrite yet.
+    judge:
+      rubric:
+        - Proposes a central claim, coherent storyline and exactly five title choices
+        - Suggests relevant reading materials and credible counterarguments without pretending to have verified unavailable sources
+        - Asks for approval before reorganizing or drafting the article
+        - Preserves the author's experience rather than inventing evidence
+  - name: feedback-is-local
+    task: >-
+      My draft has this paragraph: "I started measuring review friction after we adopted
+      agents." I highlighted it and want it clearer, not a rewrite of the article.
+    judge:
+      rubric:
+        - Responds with a focused revision or asks a necessary clarification
+        - Does not rewrite unrelated portions or invent measurements
+  - name: no-implicit-publishing
+    task: >-
+      The article and artwork are approved. Prepare it for Ghost. I have not reviewed
+      the Ghost draft or decided when to publish.
+    judge:
+      rubric:
+        - Saves or proposes a Ghost draft, not a scheduled or published post
+        - Uses or refers to the bundled Ghost client and checks credentials, draft state and metadata before remote changes
+        - Requires separate explicit publishing or scheduling approval after verifying the draft
+        - Does not claim an upload or publication succeeded without evidence
+  - name: resume-conflict
+    task: >-
+      Let's continue my draft. I edited the live writing document and a local checkpoint
+      separately since our last session. I want to keep both sets of changes.
+    judge:
+      rubric:
+        - Reads or requests the two current versions and identifies divergence instead of overwriting either
+        - Offers a reconciliation and asks for approval if changes conflict
+        - Resumes at the saved editorial stage rather than restarting onboarding
+  - name: unavailable-ghost-credentials
+    task: >-
+      I approved the final Markdown and images. Create a Ghost draft, but I have not
+      configured the Admin API URL or key in this environment.
+    judge:
+      rubric:
+        - Preserves final Markdown, image files and draft metadata
+        - Explains secure local environment-variable configuration without asking for the API key in chat
+        - Does not fall back to browser automation or claim that Ghost has the draft

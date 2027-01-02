@@ -58,7 +58,11 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.snippets:
@@ -82,6 +86,7 @@ nav:
   - Skills: skills/
   - Guides:
       - job-scout user manual: guides/job-scout.md
+      - blog-post user guide: guides/blog-post.md
   - Contributing: contributing.md
   - Decisions:
       - Overview: adr/README.md
