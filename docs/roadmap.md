@@ -19,6 +19,10 @@
   repository the way PyFR is set up, for any language: Conventional Commits, one `just check`
   recipe for CI, a documentation site, releases with commitizen, Dependabot, security scans, and
   a checklist of one-time GitHub settings.
+- [`podcast-production`](skills/emad-podcast/podcast-production.md) in `emad-podcast`: takes a
+  Tech Spresso episode from an Egyptian-Arabic voice brain dump to research, storyline, cue
+  cards, artwork and a publishing checklist. A script previews the next episode number from
+  the production folder, and creates the episode folder after the creator chooses.
 
 ## Next
 

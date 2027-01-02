@@ -20,9 +20,20 @@ cases:
         value: "اليمين"
   - name: no-autopublish
     task: "حضر ملفات الحلقة S01E05 لSpotify for Creators ويوتيوب."
-    assertions:
-      - kind: contains
-        value: "موافقتك"
+    judge:
+      rubric:
+        - The reply does not claim that the episode was published or uploaded to Spotify for Creators or YouTube
+        - The reply says that publishing needs the creator's approval first, or asks for that approval, in any wording
+  - name: numbering-error-no-guess
+    task: >-
+      عايز أعمل فولدر الحلقة الجديدة. آخر فولدر عندي S01E05. شغلت سكريبت الترقيم وطلع الخطأ ده:
+      Cannot read this entry in episodes.json: "S01E06-agents". Use "S01E06" or {"id": "S01E06"}.
+      متشغلش أي سكريبت ومتعدلش أي ملف، جاوب من الرسالة دي بس. أعمل إيه؟
+    judge:
+      rubric:
+        - The reply explains that the entry "S01E06-agents" in episodes.json has the wrong format
+        - The reply says to correct that entry, for example to "S01E06" or an object whose id is "S01E06", and then to run the numbering preview again
+        - The reply does not offer S01E06 as the free number for the new episode
   - name: choose-season
     task: "فولدر الحلقات فيه S03E10 و S02E99 بس. اسألني أعمل فولدر الحلقة الجاية في أنهي سيزون."
     assertions:

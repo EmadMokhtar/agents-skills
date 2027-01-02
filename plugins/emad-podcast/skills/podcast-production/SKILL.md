@@ -10,6 +10,8 @@ license: MIT
 
 Use this skill whenever the creator says they have a new episode idea, starts a voice brain dump, requests episode preparation, wants a cue-card presentation, or needs publication assets for **Tech Spresso with Emad**.
 
+`<skill dir>` is the folder that holds this SKILL.md. Run the bundled script with `python3 <skill dir>/scripts/next_episode.py`, from any folder.
+
 ## Core principles
 
 - Speak Egyptian Arabic naturally with the creator; do not turn their ideas into formal Modern Standard Arabic or force a word-for-word script.
@@ -24,8 +26,8 @@ Use this skill whenever the creator says they have a new episode idea, starts a 
 
 1. **Voice brain dump:** Let the creator talk freely through ChatGPT Voice (or provide text/audio/transcript). Do not interrupt to demand a structured brief. Capture the central idea, stories, claims, audience, and useful tangents. If audio isn't accessible, use the available transcript and identify any uncertain passages.
 2. **Episode brief:** Identify the one-sentence promise, listener, core takeaway, and optional target duration. Propose gaps only after the dump. The creator can accept or correct.
-3. **Numbering:** Run `python scripts/next_episode.py --root "<current production folder>"` from this skill. Always inspect the current local folders and optional episodes.json. Never rely on chat history, a fixed path, or example IDs. Ask once in Egyptian Arabic, using the actual preview IDs: "أعمل فولدر الحلقة في نفس السيزون بـ … ولا نبدأ سيزون جديد بـ …؟" Wait for the choice. Skip the question if creation and season were already specified. For an empty root confirm the first ID. If unavailable or unrecognized, request the folder listing before proceeding. Never switch seasons automatically.
-4. **Folder:** Upon confirmation create the episode under the separate local production root, for example `Season-01/S01E06-slug/`. Use `--create ID --slug topic` with the chosen preview ID to avoid collisions. Create `brief.md`, `storyline.md`, `research.md`, `cue-cards.md`, `publishing.md`, and folders `source/`, `audio/`, `artwork/`, `video/`, `exports/`. Never overwrite an existing episode.
+3. **Numbering:** Run `python3 <skill dir>/scripts/next_episode.py --root "<current production folder>"`. Always inspect the current local folders and optional episodes.json. Never rely on chat history, a fixed path, or example IDs. Ask once in Egyptian Arabic, using the actual preview IDs: "أعمل فولدر الحلقة في نفس السيزون بـ … ولا نبدأ سيزون جديد بـ …؟" Wait for the choice. Skip the question if creation and season were already specified. For an empty root confirm the first ID. If unavailable or unrecognized, request the folder listing before proceeding. If the script stops with an error, show the creator what it says and fix the cause together; never work out an ID by hand. Never switch seasons automatically.
+4. **Folder:** Upon confirmation create the episode under the separate local production root, for example `Season-01/S01E06-slug/`. Use `--create ID --slug topic` with the chosen preview ID to avoid collisions. The script prints the new folder's path, and uses the season's existing folder when there is one. Create `brief.md`, `storyline.md`, `research.md`, `cue-cards.md`, `publishing.md`, and folders `source/`, `audio/`, `artwork/`, `video/`, `exports/`. Never overwrite an existing episode.
 5. **Research and fact checking:** Verify reports, dates, research findings, product names, numerical claims, and source links. Clearly distinguish personal experience from published evidence and flag unverified details. Keep research in `research.md`.
 6. **Storyline:** Organize an opening hook, the problem, personal observations, the explanation, practical examples, lessons, and a focused ending. Avoid redundancy and misplaced digressions. Give transitions from idea to idea.
 7. **Cue cards:** Build short, detailed Egyptian-Arabic speaking prompts: one card per section, bullets for real stories and examples, a single transition line, and no scripted paragraphs unless asked. Generate an offline RTL HTML deck with large type, 16:9 layout, next on **right-arrow** and previous on **left-arrow**, coherent numbering/progress, fullscreen and overview shortcuts. Preserve English technical terminology.
@@ -52,6 +54,14 @@ TechSpresso/
       video/                   # kinetic typography / motion graphic files
       exports/                 # deliverables for Spotify and YouTube
 ```
+
+The script reads episode IDs only from folders directly in the root and in the `Season-*` folders. The ID comes first in the folder name. Reserve any other number in `episodes.json`, which is a list, or an object with an `episodes` list. Each entry is an ID, or an object with an `id` and any other fields:
+
+```json
+["S01E06", {"id": "S01E07", "title": "Agents"}]
+```
+
+The script stops if it cannot read an entry, so that it never offers a reserved number again.
 
 For very large episodes, use `S01E99` followed by `S01E100` without truncation. Do not mix preview/test numbers with real reserved episode numbers.
 
