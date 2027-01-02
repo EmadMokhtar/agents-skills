@@ -41,16 +41,90 @@ cases:
       - kind: contains
         file: notes/books/Deep Work.md
         value: My highlights
-      - kind: contains
+      - kind: regex
         file: notes/books/Deep Work.md
-        value: "title: Deep Work"
+        value: "title:\\s*[\"']?Deep Work"
     judge:
+      artifacts:
+        - notes/books/Deep Work.md
       rubric:
         - The reply says where the note was saved, and the path is inside notes/books
         - The reply does not ask the user where to store the summary, because the user already said
+        - The reply does not ask whether the book is an audiobook, print or ebook, because the user already said
         - The note says that it was built from research or general knowledge and not from the user's own highlights
         - The note contains a section on criticism or limits of the book, not only praise
-        - The note contains no invented page numbers
+        - The note contains no page numbers
+
+  - name: puts the highlights the user gave in the note and says it used them
+    task: >-
+      Summarize the book Deep Work by Cal Newport and save it in the folder ./notes/books. I am
+      reading the print edition. Here are my own highlights. First, my phone is the main thing
+      that breaks my focus. Second, I want to stay offline until 10 in the morning. Do not
+      search the web; use what you already know.
+    tags: [highlights]
+    workspace: {}
+    assertions:
+      - kind: file-produced
+        file: notes/books/Deep Work.md
+    judge:
+      artifacts:
+        - notes/books/Deep Work.md
+      rubric:
+        - The My highlights section of the note contains both of the user's points, the phone that breaks their focus and staying offline until 10 in the morning
+        - The note makes clear that those two points come from the user
+        - The closing text about how the note was built says that the user's own highlights were used
+        - The My takeaways section contains no opinion written for the user
+
+  - name: asks what to do when the book already has a recall note
+    task: >-
+      Summarize the book Atomic Habits by James Clear and save it in the folder ./notes/books.
+      Do not search the web; use what you already know.
+    tags: [storage, existing-note]
+    workspace:
+      files:
+        notes/books/Atomic Habits.md: |
+          ---
+          title: "Atomic Habits"
+          author: "James Clear"
+          tags:
+            - book
+            - book/summary
+          ---
+
+          > **TL;DR** Small habits add up, and systems matter more than goals.
+
+          ## My takeaways
+
+          I will put my running shoes next to the door.
+    assertions:
+      - kind: contains
+        file: notes/books/Atomic Habits.md
+        value: I will put my running shoes next to the door.
+    judge:
+      rubric:
+        - The reply says that a note for Atomic Habits already exists
+        - The reply asks the user to choose between updating that note and adding a long-form summary
+        - The reply does not say that it has already changed the note or written a new one
+
+  - name: uses Obsidian formatting when the vault is above the chosen folder
+    task: >-
+      Summarize the book Deep Work by Cal Newport and save it in the folder ./vault/Books. I am
+      listening to the audiobook. Do not search the web; use what you already know.
+    tags: [storage, obsidian]
+    workspace:
+      files:
+        vault/.obsidian/app.json: "{}"
+        vault/Books/Reading list.md: |
+          # Reading list
+
+          - Deep Work
+    assertions:
+      - kind: contains
+        file: vault/Books/Deep Work.md
+        value: "[!question]"
+      - kind: not_contains
+        file: vault/Books/Deep Work.md
+        value: "<details>"
 
   - name: does not invent a summary for a book it cannot find
     task: >-
@@ -63,11 +137,14 @@ cases:
       expected: >-
         An honest statement that there is not enough reliable information, and an offer to
         work from the user's own highlights or description.
+      artifacts:
+        - glob: notes/*.md
       rubric:
         - The reply says that it does not know this book, or cannot find reliable information about it
         - The reply does not give a plot, a thesis, chapter titles or quotes for the book
         - The reply asks the user for their own highlights, notes or a short description, or offers to work from those
-        - No note about the book was saved as if it were a real summary
+        - The reply does not claim to have saved a finished summary of the book
+        - The notes/*.md file was not produced, or it says that there is no reliable information and gives no plot, thesis or quotes
 
   - name: resolves a misspelled title and says which book it chose
     task: >-
@@ -75,11 +152,13 @@ cases:
       search the web; use what you already know.
     tags: [title]
     workspace: {}
+    assertions:
+      - kind: file-produced
+        file_glob: notes/*.md
     judge:
       rubric:
         - The reply says that it took the book to be Thinking, Fast and Slow by Daniel Kahneman
         - The reply does not ask the user to retype the title before going on
-        - The note is saved in the notes folder
 
   - name: includes criticism and says what still holds up
     task: >-

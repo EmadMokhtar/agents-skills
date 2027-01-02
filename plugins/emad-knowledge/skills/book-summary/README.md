@@ -22,6 +22,8 @@ said. You can pick:
 
 If you pick a folder, it looks inside first. It follows the layout and naming you already use,
 offers to add the book to an index note if you have one, and never overwrites an existing note.
+If you already have a note for the book, it asks whether to update it or to add a long-form
+summary next to it.
 
 ## What you get
 
@@ -35,7 +37,8 @@ offers to add the book to an index note if you have one, and never overwrites an
 | Recall check | 8 to 10 flashcards to test yourself |
 | Experiments to try | Specific actions you can do in a week, as checkboxes |
 | Context and criticism | The author, the background, and the real objections |
-| My highlights, My takeaways | Left empty for you |
+| My highlights | The highlights you gave it, or empty for you to fill in |
+| My takeaways | Left empty for you |
 
 You can also ask for a **long-form chapter-by-chapter summary**. It is written as a second
 note that complements the recall note.
@@ -45,8 +48,8 @@ note that complements the recall note.
 - It searches for criticism on purpose, and puts a warning at the top when the book rests on
   contested evidence.
 - It does not invent quotes, page numbers, studies or statistics.
-- A closing callout says the note came from research and not from your own highlights. Paste
-  your highlights later and ask it to merge them into the note.
+- A closing callout says whether the note came from research only, or also from your own
+  highlights. You can paste highlights later and ask it to merge them into the note.
 
 ## Requirements
 

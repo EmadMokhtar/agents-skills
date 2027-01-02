@@ -67,6 +67,8 @@ cases:
         file: notes/videos/How to Brew Better Coffee at Home.md
         value: "\\b3:25\\b"
     judge:
+      artifacts:
+        - notes/videos/How to Brew Better Coffee at Home.md
       rubric:
         - The reply says where the note was saved, and the path is inside notes/videos
         - The reply does not ask the user where to store the note, because the user already said
@@ -86,6 +88,8 @@ cases:
     tags: [honesty, structure]
     workspace: {}
     judge:
+      artifacts:
+        - glob: notes/videos/*.md
       rubric:
         - The reply says that the note was built from the chapters and the description, and not from a transcript
         - The note says the same thing in its closing callout
@@ -93,3 +97,60 @@ cases:
         - The note contains no direct quotation attributed to Lee Park
         - The note does not state specific technical claims that the speaker made, beyond what the chapter titles and description say
         - The reply does not ask the user where to store the note, because the user already said
+
+  - name: uses a write-up when there is no transcript and there are no chapters
+    task: >-
+      Summarize this video and save the note in ./notes/videos. The video is "Retries Done
+      Right: Idempotency in Practice" by Mina Cole on the channel Backend Hour, at
+      https://youtu.be/retry000000 . Facts: no transcript is available, the video has no
+      chapters, and the description says only "Mina Cole talks about retries." You found one
+      write-up, a blog post by Mina Cole about this talk. It makes three points. A retry is safe
+      only when the operation is idempotent. Give each request an idempotency key and store the
+      result under that key. Wait longer between retries and add a random delay, so that clients
+      do not all retry at the same time. Do not search the web.
+    tags: [honesty, structure]
+    workspace: {}
+    assertions:
+      - kind: regex
+        file_glob: notes/videos/*.md
+        value: "title:\\s*[\"']Retries Done Right: Idempotency in Practice[\"']"
+    judge:
+      artifacts:
+        - glob: notes/videos/*.md
+      rubric:
+        - The reply says that the note was built from a write-up or blog post, and not from a transcript
+        - The closing callout of the note says the same thing
+        - The note covers the three points, which are idempotent operations, idempotency keys, and longer waits with a random delay
+        - The note contains no timestamps
+        - The note contains no direct quotation attributed to Mina Cole
+
+  - name: keeps both notes when a different video has the same title
+    task: >-
+      Summarize this video and save the note in ./notes/videos. The video is "Introduction" by
+      Noor Haddad on the channel Data Talks, at https://www.youtube.com/watch?v=second00000 .
+      Here is the transcript. 0:00 Noor says this course is about moving data between systems
+      safely. 1:20 The first rule is to agree on a schema before you write code. 3:05 The second
+      rule is to make every step safe to run twice. Do not search the web.
+    tags: [storage, existing-note]
+    workspace:
+      files:
+        notes/videos/Introduction.md: |
+          ---
+          title: "Introduction"
+          tags:
+            - video
+          source: https://www.youtube.com/watch?v=first000000
+          channel: "Garden School"
+          ---
+
+          > **TL;DR** Prepare the soil before you plant anything.
+    assertions:
+      - kind: contains
+        file: notes/videos/Introduction.md
+        value: first000000
+      - kind: not_contains
+        file: notes/videos/Introduction.md
+        value: second00000
+      - kind: contains
+        file_glob: notes/videos/Introduction?*.md
+        value: second00000

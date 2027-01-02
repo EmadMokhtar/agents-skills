@@ -27,13 +27,12 @@ with it. It is not a book report.
   most likely book, say which one you chose in one line, and go on. If two different books
   fit, ask once which one.
 - **Depth** (optional). The default is a **recall note**. Write a **long-form chapter-by-chapter
-  summary** instead when the user asks for "detailed", "chapter by chapter" or "long form", or
-  asks for a summary of a book that already has a recall note. See
+  summary** instead when the user asks for "detailed", "chapter by chapter" or "long form". See
   [references/long-form-summary.md](references/long-form-summary.md).
 - **The user's own highlights or notes** (optional). If they give some, build from them and
   mark which parts are theirs.
-- **Format** (audiobook, print or ebook) is optional. Leave it blank and ask once at the end.
-  Never block on it.
+- **Format** (audiobook, print or ebook) is optional. If the user did not say, leave it blank
+  and ask once at the end. Never block on it.
 
 ## Step 1: Ask where to store the summary
 
@@ -55,9 +54,10 @@ Rules:
   ("Same place as last time, `<path>`?") and still let the user change it.
 - You may add the depth question to the same message. Keep it to one message.
 - When the answer is a folder, **look inside it before you write**. Check whether there is a
-  folder for books, whether an index or map-of-content note exists, whether it is an Obsidian
-  vault (a `.obsidian` folder), and how existing notes name their frontmatter. Follow what is
-  there. Do not create a new top-level folder without saying so.
+  folder for books, whether a note for this book already exists (see Step 4), whether an index
+  or map-of-content note exists, whether it is in an Obsidian vault (a `.obsidian` folder, here
+  or in any folder above), and how existing notes name their frontmatter. Follow what is there.
+  Do not create a new top-level folder without saying so.
 - If nobody can answer (an unattended run), write to `book-summaries/<Title>.md` in the
   working folder, and say that this was your default.
 
@@ -91,17 +91,25 @@ order and the two renderings (Obsidian and plain Markdown). The rules that matte
 - **Always include criticism.** When the evidence behind the book is contested, put a warning
   near the top as well as the detail in the criticism section, and say what still holds up.
   Do not present a contested model as settled.
-- Say how the note was built in a closing callout: from research, not from the user's own
-  highlights. Tell the truth about thin sources and about chapter numbers that come from
-  third-party summaries.
-- Leave **My highlights** and **My takeaways** empty for the user. Do not write their opinions.
+- Say how the note was built in a closing callout. If the user gave no highlights, say that it
+  came from research and not from their own highlights. If they gave some, say that it used
+  both. Tell the truth about thin sources and about chapter numbers that come from third-party
+  summaries.
+- **My highlights** holds only what the user gave you, marked as theirs. Leave it empty when
+  they gave nothing. Always leave **My takeaways** empty. Do not write their opinions.
+- **Quote the free text in the frontmatter**, as the template shows. A title with a colon
+  breaks the frontmatter without quotes.
 
 ## Step 4: Save and connect
 
 - Write the file where the user chose. Name it after the book title, without characters that
   file systems reject (`/ \ : * ? " < > |`).
-- **Never overwrite** an existing note. If one exists for this book, read it and offer to
-  update it.
+- **Never overwrite** an existing note. If this book already has a recall note, read it. Then:
+  - if the user asked for a long-form summary, write it as a second note;
+  - if not, ask one question before you write: update the recall note, or add a long-form
+    summary next to it?
+- If the filename is taken by a **different** book with the same title, add the author to the
+  new filename, for example `<Title> (<Author>).md`.
 - If an index or map-of-content note exists, offer to add a row for the book.
 - If the folder holds other notes, suggest up to three that relate to the book. Add a
   "Related" link to them only after the user agrees, or when they already asked you to link.
@@ -110,8 +118,8 @@ order and the two renderings (Obsidian and plain Markdown). The rules that matte
 ## Step 5: Reply briefly
 
 Two or three sentences: where you saved it, what is in it, and any caveat the user should
-know (thin sources, contested science, chapter numbers that may be off). End with the one
-open question, the format.
+know (thin sources, contested science, chapter numbers that may be off). If you still do not
+know the format, end by asking for it. If the user already said, do not ask.
 
 ## When the user adds their own highlights later
 

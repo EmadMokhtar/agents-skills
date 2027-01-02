@@ -7,20 +7,24 @@ prompt for the user, not as made-up text.
 
 ```yaml
 ---
-title: <Video title>
+title: "<Video title>"
 tags:
   - clipping
   - video
   - <topic tag, for example tech/ai or self-dev>
 created: <today, YYYY-MM-DD>
 source: https://www.youtube.com/watch?v=<id>    # clean: no si, feature or pp parameters
-author: <Speaker or creator>
-channel: <Channel name>
+author: "<Speaker or creator>"
+channel: "<Channel name>"
 published: <YYYY-MM-DD, if known>
-duration: <H:MM:SS, if known>
-description: <one sentence: what the video argues or shows>
+duration: "<H:MM:SS, if known>"
+description: "<one sentence: what the video argues or shows>"
 ---
 ```
+
+Keep the double quotes around `title`, `author`, `channel`, `duration` and `description`.
+Without them, a value that contains `: ` is invalid YAML, and some tools read a duration such as
+`1:02:33` as a number. Write a double quote inside a value as `\"`.
 
 Follow the naming the user's existing notes already use when you can see them.
 
@@ -42,7 +46,10 @@ Follow the naming the user's existing notes already use when you can see them.
 
 ## Two renderings
 
-### Obsidian (the destination has a `.obsidian` folder, or the user says Obsidian)
+### Obsidian (the destination is in a vault, or the user says Obsidian)
+
+The `.obsidian` folder is at the top of the vault, so look for it in the destination and in
+every folder above it.
 
 - Callouts: `> [!abstract] TL;DR` and `> [!info] How this note was built`.
 - Flashcards as collapsible callouts:

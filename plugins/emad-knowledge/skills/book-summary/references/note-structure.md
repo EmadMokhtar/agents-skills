@@ -7,8 +7,8 @@ or invented, leave it as a prompt for the user, not as made-up text.
 
 ```yaml
 ---
-title: <Book title>
-author: <Author>
+title: "<Book title>"
+author: "<Author>"
 tags:
   - book
   - book/summary
@@ -18,9 +18,13 @@ status: reading        # reading | finished | to-read
 format:                # audiobook | print | ebook. Leave blank if unknown.
 published: <year>
 rating:                # the user's, leave blank
-description: <one sentence: what the book argues>
+description: "<one sentence: what the book argues>"
 ---
 ```
+
+Keep the double quotes around `title`, `author` and `description`. Without them, a value that
+contains `: ` is invalid YAML, and the note loses its properties. Write a double quote inside a
+value as `\"`.
 
 Follow the naming the user's existing notes already use (for example `tags` versus
 `categories`) when you can see them.
@@ -46,17 +50,21 @@ Follow the naming the user's existing notes already use (for example `tags` vers
     a week.
 11. **Context and criticism**: the author and their background, the year, books it sits next
     to, and the real criticisms. Include what still holds up after the criticism.
-12. **My highlights**: empty, with one line telling the user to paste highlights here.
+12. **My highlights**: the highlights the user gave you, marked as theirs. If they gave none,
+    leave it empty, with one line telling the user to paste highlights here.
 13. **My takeaways**: empty.
 14. **Related**: links to related notes, only when the user agreed.
 15. **Open questions**: questions the book leaves open. They help the user think, so write
     them as questions.
-16. **How this note was built**: one callout. Say it came from research and not from the
-    user's own highlights, and name anything thin or unverified.
+16. **How this note was built**: one callout. Say whether it came from research only, or from
+    research and the user's own highlights. Name anything thin or unverified.
 
 ## Two renderings
 
-### Obsidian (the destination has a `.obsidian` folder, or the user says Obsidian)
+### Obsidian (the destination is in a vault, or the user says Obsidian)
+
+The `.obsidian` folder is at the top of the vault, so look for it in the destination and in
+every folder above it.
 
 - Callouts: `> [!abstract] TL;DR`, `> [!warning]`, `> [!info] How this note was built`.
 - Flashcards as collapsible callouts:

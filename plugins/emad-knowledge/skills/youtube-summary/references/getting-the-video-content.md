@@ -72,7 +72,8 @@ Use one of these lines in the note's closing callout, adapted to the video:
 
 ## When to stop and ask
 
-If you end up with only a title, a channel and a short description, stop. Tell the user,
-and offer to write the note when they paste the transcript. Tell them how to copy it: on the
-video page, open the description, choose **Show transcript**, then select and copy the text.
+If you tried rung 4 and still have only a title, a channel and a short description, stop. Tell
+the user, and offer to write the note when they paste the transcript. Tell them how to copy it:
+on the video page, open the description, choose **Show transcript**, then select and copy the
+text.
 A stub note that looks complete is worse than no note.

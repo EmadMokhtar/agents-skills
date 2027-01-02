@@ -1,7 +1,7 @@
 # Long-form chapter-by-chapter summary
 
-Write this when the user asks for a detailed or chapter-by-chapter summary, or asks for "a
-summary" of a book that already has a recall note. It **complements** the recall note. Do not
+Write this when the user asks for a detailed or chapter-by-chapter summary, or chooses it when
+you ask what to do about an existing recall note. It **complements** the recall note. Do not
 copy the recall note into it, and do not replace it.
 
 ## Where it goes

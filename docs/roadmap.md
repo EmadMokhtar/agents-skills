@@ -23,6 +23,12 @@
   Tech Spresso episode from an Egyptian-Arabic voice brain dump to research, storyline, cue
   cards, artwork and a publishing checklist. A script previews the next episode number from
   the production folder, and creates the episode folder after the creator chooses.
+- [`book-summary`](skills/emad-knowledge/book-summary.md) in `emad-knowledge`: researches a book
+  and writes a note built for recall, with flashcards, experiments to try, and the real criticism
+  of the book. It can also write a long-form chapter-by-chapter summary.
+- [`youtube-summary`](skills/emad-knowledge/youtube-summary.md) in `emad-knowledge`: turns a video
+  into a note with timestamps and flashcards. It says whether the note came from a transcript,
+  the chapters, or write-ups by other people.
 
 ## Next
 
