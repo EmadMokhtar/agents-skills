@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "emad-podcast",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Produce podcast episodes from voice notes through editing and publication.",
   "author": {
     "name": "Emad Mokhtar",
