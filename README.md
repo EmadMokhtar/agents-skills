@@ -12,6 +12,7 @@ Cursor, and any tool that reads `SKILL.md`.
 | --- | --- |
 | [`emad-coding`](https://emadmokhtar.github.io/agents-skills/skills/emad-coding/) | Coding workflow skills: commit messages, pull request titles, repository setup, and more. |
 | [`emad-jobs`](https://emadmokhtar.github.io/agents-skills/skills/emad-jobs/) | Job search skills: find and track roles that fit, tailor your resume honestly, and reach the people behind a role. |
+| [`emad-knowledge`](https://emadmokhtar.github.io/agents-skills/skills/emad-knowledge/) | Knowledge-capture skills: turn books and YouTube videos into recall-optimized notes, saved where you choose. |
 | [`emad-podcast`](https://emadmokhtar.github.io/agents-skills/skills/emad-podcast/) | Produce podcast episodes from voice notes through editing and publication. |
 
 ## Install

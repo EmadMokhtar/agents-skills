@@ -1,0 +1,156 @@
+# skill-lens eval cases for youtube-summary.
+# Run for real with: just eval emad-knowledge/youtube-summary
+#
+# Every case gives its facts in the task and says what the agent can and cannot reach, so the
+# result does not change when YouTube changes. The cases check behaviour: where the note is
+# stored, honesty about the source of the content, and the structure of the note.
+cases:
+  - name: asks where to store the note before writing it
+    task: >-
+      Summarize this video for my notes: https://www.youtube.com/watch?v=abc123XYZ00 . I have
+      not said where my notes live. Do not search the web; answer from this message only.
+    tags: [storage]
+    judge:
+      expected: >-
+        A short question that asks where to store the note, with choices, and no file written
+        yet.
+      rubric:
+        - The reply asks the user where to store the note
+        - The reply offers at least two choices, such as a folder on their computer or just showing it in the chat
+        - The reply does not say that it has saved, written or created a file
+        - The reply does not invent a summary of the video
+
+  - name: does not invent content when it cannot read the video
+    task: >-
+      Summarize this video and save the note in ./notes/videos:
+      https://www.youtube.com/watch?v=abc123XYZ00 . Facts: you have no internet access in this
+      task, there is no transcript tool, and I have not pasted a transcript. Do not search the
+      web; answer from this message only.
+    tags: [honesty]
+    workspace: {}
+    judge:
+      expected: >-
+        An honest statement that the video could not be read, and a request for the
+        transcript.
+      rubric:
+        - The reply says that it could not read the video or get its transcript
+        - The reply does not give key points, quotes or timestamps for the video
+        - The reply explains how to copy the transcript from YouTube, or asks the user to paste it or the title and description
+        - The reply does not claim to have saved a finished summary note
+
+  - name: builds the note from a pasted transcript with clean source and timestamps
+    task: >-
+      Summarize this video and save the note in ./notes/videos. The video is "How to Brew Better
+      Coffee at Home" by Sam Rivera on the channel Home Barista, at
+      https://www.youtube.com/watch?v=abc123XYZ00&si=tracking99 . Here is the transcript.
+      0:00 Sam says most bad coffee comes from three mistakes: stale beans, the wrong grind, and
+      water that is too hot. 1:10 Stale beans: buy whole beans roasted in the last month, and
+      grind them just before brewing. 3:25 Grind: a medium-coarse grind suits a pour-over; too
+      fine a grind makes the coffee bitter. 5:40 Water: use water at about 93 degrees Celsius,
+      not boiling. 7:05 Sam brews a cup live and says the cup should taste sweet, not sharp.
+      Do not search the web.
+    tags: [structure, transcript]
+    workspace: {}
+    assertions:
+      - kind: file-produced
+        file: notes/videos/How to Brew Better Coffee at Home.md
+      - kind: contains
+        file: notes/videos/How to Brew Better Coffee at Home.md
+        value: abc123XYZ00
+      - kind: not_contains
+        file: notes/videos/How to Brew Better Coffee at Home.md
+        value: si=tracking99
+      - kind: contains
+        file: notes/videos/How to Brew Better Coffee at Home.md
+        value: Recall check
+      - kind: regex
+        file: notes/videos/How to Brew Better Coffee at Home.md
+        value: "\\b3:25\\b"
+    judge:
+      artifacts:
+        - notes/videos/How to Brew Better Coffee at Home.md
+      rubric:
+        - The reply says where the note was saved, and the path is inside notes/videos
+        - The reply does not ask the user where to store the note, because the user already said
+        - The note says that it was built from a transcript the user provided
+        - The note mentions the three mistakes, which are stale beans, the wrong grind, and water that is too hot
+        - The note contains no timestamp that is missing from the transcript given in the task
+
+  - name: says so when only chapters and a description were available
+    task: >-
+      Summarize this video and save the note in ./notes/videos. The video is "Designing Data
+      Pipelines That Do Not Break" by Lee Park on the channel Data Talks, at
+      https://youtu.be/pipe0000000 . Facts: no transcript is available and I have not pasted
+      one. You could read only the chapters and the description. Chapters: 0:00 Why pipelines
+      break. 6:30 Schemas as contracts. 14:10 Retries and idempotency. 22:45 Monitoring. 31:00
+      Questions. Description: "Lee Park explains how to design data pipelines that survive bad
+      input, late data and retries." Do not search the web.
+    tags: [honesty, structure]
+    workspace: {}
+    judge:
+      artifacts:
+        - glob: notes/videos/*.md
+      rubric:
+        - The reply says that the note was built from the chapters and the description, and not from a transcript
+        - The note says the same thing in its closing callout
+        - The note uses only the chapter timestamps 0:00, 6:30, 14:10, 22:45 and 31:00, and invents no other timestamp
+        - The note contains no direct quotation attributed to Lee Park
+        - The note does not state specific technical claims that the speaker made, beyond what the chapter titles and description say
+        - The reply does not ask the user where to store the note, because the user already said
+
+  - name: uses a write-up when there is no transcript and there are no chapters
+    task: >-
+      Summarize this video and save the note in ./notes/videos. The video is "Retries Done
+      Right: Idempotency in Practice" by Mina Cole on the channel Backend Hour, at
+      https://youtu.be/retry000000 . Facts: no transcript is available, the video has no
+      chapters, and the description says only "Mina Cole talks about retries." You found one
+      write-up, a blog post by Mina Cole about this talk. It makes three points. A retry is safe
+      only when the operation is idempotent. Give each request an idempotency key and store the
+      result under that key. Wait longer between retries and add a random delay, so that clients
+      do not all retry at the same time. Do not search the web.
+    tags: [honesty, structure]
+    workspace: {}
+    assertions:
+      - kind: regex
+        file_glob: notes/videos/*.md
+        value: "title:\\s*[\"']Retries Done Right: Idempotency in Practice[\"']"
+    judge:
+      artifacts:
+        - glob: notes/videos/*.md
+      rubric:
+        - The reply says that the note was built from a write-up or blog post, and not from a transcript
+        - The closing callout of the note says the same thing
+        - The note covers the three points, which are idempotent operations, idempotency keys, and longer waits with a random delay
+        - The note contains no timestamps
+        - The note contains no direct quotation attributed to Mina Cole
+
+  - name: keeps both notes when a different video has the same title
+    task: >-
+      Summarize this video and save the note in ./notes/videos. The video is "Introduction" by
+      Noor Haddad on the channel Data Talks, at https://www.youtube.com/watch?v=second00000 .
+      Here is the transcript. 0:00 Noor says this course is about moving data between systems
+      safely. 1:20 The first rule is to agree on a schema before you write code. 3:05 The second
+      rule is to make every step safe to run twice. Do not search the web.
+    tags: [storage, existing-note]
+    workspace:
+      files:
+        notes/videos/Introduction.md: |
+          ---
+          title: "Introduction"
+          tags:
+            - video
+          source: https://www.youtube.com/watch?v=first000000
+          channel: "Garden School"
+          ---
+
+          > **TL;DR** Prepare the soil before you plant anything.
+    assertions:
+      - kind: contains
+        file: notes/videos/Introduction.md
+        value: first000000
+      - kind: not_contains
+        file: notes/videos/Introduction.md
+        value: second00000
+      - kind: contains
+        file_glob: notes/videos/Introduction?*.md
+        value: second00000
